@@ -1,0 +1,429 @@
+{
+  "format_version": "0.2",
+  "method": "sp",
+  "survey": {
+    "title": "Group 2 SP survey (real field data)",
+    "crs": null,
+    "units": {
+      "length": "m",
+      "potential": "mV"
+    },
+    "notes": "Source workbook records only S/N, first/second readings and average: no date, operator, site, instrument or coordinates. Group identity taken from the file name. GPS from 'Group 2, GPS READING.xlsx' was joined by S/N only for S/N 0-12: GPS S/N 13 is missing, the 12->14 step is 11.2 m (normal), but 16->17 and 19->20 are about 20.6 m and 21.5 m. Station labels and GPS positions disagree after S/N 12 and we cannot tell which is wrong, so GPS is omitted for S/N 13 and above and this join is recorded as confirmed=false."
+  },
+  "provenance": {
+    "source_file": "Group 2 Self Potential.xlsx",
+    "parser_name": "throwaway-xlsx-to-json",
+    "parser_version": "0.2.0",
+    "source_sha256": "97b7faefa0f0806f79742db5e8b2a34fe1dfb646ccfa94f6296aca1f4619a5bf",
+    "parsed_at": "2026-11-28T18:57:43Z",
+    "joined_sources": [
+      {
+        "role": "gps",
+        "file": "Group 2, GPS READING.xlsx",
+        "sha256": "816899c5aa6204d8c91653e19635802915dcb3c22cb701d07dc988436797c569",
+        "join_key": "station_id",
+        "matched_station_ids": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "unmatched_source_ids": [
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "confirmed": false
+      }
+    ]
+  },
+  "data": {
+    "polarity_convention": "AS RECORDED - all station readings in this file are positive. The source workbook does not document the sign convention or the reference electrode; values are not sign-normalised at parse time.",
+    "initial_readings": {
+      "label": "Initial Reading 1 (mV), Initial Reading 2 (mV); spreadsheet average 257.15 mV is not used",
+      "values": [
+        259.7,
+        254.6
+      ]
+    },
+    "notes": "Average recomputed from the two raw readings; the spreadsheet average column was not used.",
+    "stations": [
+      {
+        "id": 0,
+        "gps": {
+          "easting": 692919.0,
+          "northing": 729677.0,
+          "elevation": 53.0
+        },
+        "readings": [
+          {
+            "raw_mv": 273.8
+          },
+          {
+            "raw_mv": 273.8
+          }
+        ],
+        "derived": {
+          "average_mv": 273.8
+        }
+      },
+      {
+        "id": 1,
+        "gps": {
+          "easting": 692927.0,
+          "northing": 729673.0,
+          "elevation": 52.0
+        },
+        "readings": [
+          {
+            "raw_mv": 279.8
+          },
+          {
+            "raw_mv": 278.8
+          }
+        ],
+        "derived": {
+          "average_mv": 279.3
+        }
+      },
+      {
+        "id": 2,
+        "gps": {
+          "easting": 692936.0,
+          "northing": 729669.0,
+          "elevation": 53.0
+        },
+        "readings": [
+          {
+            "raw_mv": 283.8
+          },
+          {
+            "raw_mv": 281.8
+          }
+        ],
+        "derived": {
+          "average_mv": 282.8
+        }
+      },
+      {
+        "id": 3,
+        "gps": {
+          "easting": 692946.0,
+          "northing": 729665.0,
+          "elevation": 52.0
+        },
+        "readings": [
+          {
+            "raw_mv": 286.9
+          },
+          {
+            "raw_mv": 283.8
+          }
+        ],
+        "derived": {
+          "average_mv": 285.35
+        }
+      },
+      {
+        "id": 4,
+        "gps": {
+          "easting": 692955.0,
+          "northing": 729660.0,
+          "elevation": 53.0
+        },
+        "readings": [
+          {
+            "raw_mv": 264.7
+          },
+          {
+            "raw_mv": 277.8
+          }
+        ],
+        "derived": {
+          "average_mv": 271.25
+        }
+      },
+      {
+        "id": 5,
+        "gps": {
+          "easting": 692964.0,
+          "northing": 729656.0,
+          "elevation": 53.0
+        },
+        "readings": [
+          {
+            "raw_mv": 208.9
+          },
+          {
+            "raw_mv": 223.4
+          }
+        ],
+        "derived": {
+          "average_mv": 216.15
+        }
+      },
+      {
+        "id": 6,
+        "gps": {
+          "easting": 692974.0,
+          "northing": 729652.0,
+          "elevation": 53.0
+        },
+        "readings": [
+          {
+            "raw_mv": 261.7
+          },
+          {
+            "raw_mv": 259.7
+          }
+        ],
+        "derived": {
+          "average_mv": 260.7
+        }
+      },
+      {
+        "id": 7,
+        "gps": {
+          "easting": 692982.0,
+          "northing": 729649.0,
+          "elevation": 54.0
+        },
+        "readings": [
+          {
+            "raw_mv": 272.8
+          },
+          {
+            "raw_mv": 273.8
+          }
+        ],
+        "derived": {
+          "average_mv": 273.3
+        }
+      },
+      {
+        "id": 8,
+        "gps": {
+          "easting": 692991.0,
+          "northing": 729644.0,
+          "elevation": 53.0
+        },
+        "readings": [
+          {
+            "raw_mv": 281.8
+          },
+          {
+            "raw_mv": 264.7
+          }
+        ],
+        "derived": {
+          "average_mv": 273.25
+        }
+      },
+      {
+        "id": 9,
+        "gps": {
+          "easting": 693002.0,
+          "northing": 729639.0,
+          "elevation": 53.0
+        },
+        "readings": [
+          {
+            "raw_mv": 279.8
+          },
+          {
+            "raw_mv": 279.8
+          }
+        ],
+        "derived": {
+          "average_mv": 279.8
+        }
+      },
+      {
+        "id": 10,
+        "gps": {
+          "easting": 693011.0,
+          "northing": 729635.0,
+          "elevation": 53.0
+        },
+        "readings": [
+          {
+            "raw_mv": 278.8
+          },
+          {
+            "raw_mv": 277.8
+          }
+        ],
+        "derived": {
+          "average_mv": 278.3
+        }
+      },
+      {
+        "id": 11,
+        "gps": {
+          "easting": 693018.0,
+          "northing": 729632.0,
+          "elevation": 52.0
+        },
+        "readings": [
+          {
+            "raw_mv": 240.6
+          },
+          {
+            "raw_mv": 248.6
+          }
+        ],
+        "derived": {
+          "average_mv": 244.6
+        }
+      },
+      {
+        "id": 12,
+        "gps": {
+          "easting": 693026.0,
+          "northing": 729628.0,
+          "elevation": 53.0
+        },
+        "readings": [
+          {
+            "raw_mv": 226.5
+          },
+          {
+            "raw_mv": 255.7
+          }
+        ],
+        "derived": {
+          "average_mv": 241.1
+        }
+      },
+      {
+        "id": 13,
+        "readings": [
+          {
+            "raw_mv": 239.5
+          },
+          {
+            "raw_mv": 245.6
+          }
+        ],
+        "derived": {
+          "average_mv": 242.55
+        }
+      },
+      {
+        "id": 14,
+        "readings": [
+          {
+            "raw_mv": 243.6
+          },
+          {
+            "raw_mv": 251.6
+          }
+        ],
+        "derived": {
+          "average_mv": 247.6
+        }
+      },
+      {
+        "id": 15,
+        "readings": [
+          {
+            "raw_mv": 212.4
+          },
+          {
+            "raw_mv": 219.4
+          }
+        ],
+        "derived": {
+          "average_mv": 215.9
+        }
+      },
+      {
+        "id": 16,
+        "readings": [
+          {
+            "raw_mv": 218.4
+          },
+          {
+            "raw_mv": 229.5
+          }
+        ],
+        "derived": {
+          "average_mv": 223.95
+        }
+      },
+      {
+        "id": 17,
+        "readings": [
+          {
+            "raw_mv": 245.6
+          },
+          {
+            "raw_mv": 250.6
+          }
+        ],
+        "derived": {
+          "average_mv": 248.1
+        }
+      },
+      {
+        "id": 18,
+        "readings": [
+          {
+            "raw_mv": 232.5
+          },
+          {
+            "raw_mv": 239.5
+          }
+        ],
+        "derived": {
+          "average_mv": 236.0
+        }
+      },
+      {
+        "id": 19,
+        "readings": [
+          {
+            "raw_mv": 223.4
+          },
+          {
+            "raw_mv": 230.5
+          }
+        ],
+        "derived": {
+          "average_mv": 226.95
+        }
+      },
+      {
+        "id": 20,
+        "readings": [
+          {
+            "raw_mv": 246.6
+          },
+          {
+            "raw_mv": 254.6
+          }
+        ],
+        "derived": {
+          "average_mv": 250.6
+        }
+      }
+    ]
+  }
+}

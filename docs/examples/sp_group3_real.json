@@ -1,0 +1,417 @@
+{
+  "format_version": "0.2",
+  "method": "sp",
+  "survey": {
+    "title": "SELF POTENTIAL (SP) SURVEY FIELD RECORD",
+    "crs": null,
+    "units": {
+      "length": "m",
+      "potential": "mV"
+    },
+    "notes": "Group 3. Source workbook records station number, distance and a single SP reading per station; no date or instrument. GPS joined from 'GROUP 3 GPS COORDINATE.xlsx' by S/N. The join is consistent: consecutive GPS steps average 10.0 m and the line totals 200.2 m, matching the recorded 10 m spacing over 0-200 m.",
+    "site": "Okitipupa, Ode Aye"
+  },
+  "provenance": {
+    "source_file": "Group 3 SP.xlsx",
+    "parser_name": "throwaway-xlsx-to-json",
+    "parser_version": "0.2.0",
+    "source_sha256": "d5f97cb63c3315a0f7f77630a250d886ea0f85e500894e85a274e46b98ff98fd",
+    "parsed_at": "2026-11-28T18:57:43Z",
+    "joined_sources": [
+      {
+        "role": "gps",
+        "file": "GROUP 3 GPS COORDINATE.xlsx",
+        "sha256": "410e0eb77f3a1e382cc44ee00ed850527bd5e69ae0e088ec501046502e4d6b5d",
+        "join_key": "station_id",
+        "matched_station_ids": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "unmatched_source_ids": [],
+        "confirmed": true
+      }
+    ]
+  },
+  "data": {
+    "polarity_convention": "AS RECORDED - all values are negative. The sheet states: 'All SP values are negative relative to the reference electrode, as recorded on the field sheet.' No further sign convention is documented.",
+    "notes": "All SP values are negative relative to the reference electrode, as recorded on the field sheet.",
+    "stations": [
+      {
+        "id": 0,
+        "distance_m": 0.0,
+        "gps": {
+          "easting": 692839.0,
+          "northing": 729487.0,
+          "elevation": 31.0
+        },
+        "readings": [
+          {
+            "raw_mv": -260.0
+          }
+        ],
+        "derived": {
+          "average_mv": -260.0
+        }
+      },
+      {
+        "id": 1,
+        "distance_m": 10.0,
+        "gps": {
+          "easting": 692844.0,
+          "northing": 729496.0,
+          "elevation": 32.0
+        },
+        "readings": [
+          {
+            "raw_mv": -253.0
+          }
+        ],
+        "derived": {
+          "average_mv": -253.0
+        }
+      },
+      {
+        "id": 2,
+        "distance_m": 20.0,
+        "gps": {
+          "easting": 692847.0,
+          "northing": 729506.0,
+          "elevation": 32.0
+        },
+        "readings": [
+          {
+            "raw_mv": -262.0
+          }
+        ],
+        "derived": {
+          "average_mv": -262.0
+        }
+      },
+      {
+        "id": 3,
+        "distance_m": 30.0,
+        "gps": {
+          "easting": 692850.0,
+          "northing": 729516.0,
+          "elevation": 34.0
+        },
+        "readings": [
+          {
+            "raw_mv": -233.0
+          }
+        ],
+        "derived": {
+          "average_mv": -233.0
+        }
+      },
+      {
+        "id": 4,
+        "distance_m": 40.0,
+        "gps": {
+          "easting": 692854.0,
+          "northing": 729525.0,
+          "elevation": 35.0
+        },
+        "readings": [
+          {
+            "raw_mv": -75.25
+          }
+        ],
+        "derived": {
+          "average_mv": -75.25
+        }
+      },
+      {
+        "id": 5,
+        "distance_m": 50.0,
+        "gps": {
+          "easting": 692857.0,
+          "northing": 729534.0,
+          "elevation": 37.0
+        },
+        "readings": [
+          {
+            "raw_mv": -112.0
+          }
+        ],
+        "derived": {
+          "average_mv": -112.0
+        }
+      },
+      {
+        "id": 6,
+        "distance_m": 60.0,
+        "gps": {
+          "easting": 692860.0,
+          "northing": 729544.0,
+          "elevation": 38.0
+        },
+        "readings": [
+          {
+            "raw_mv": -98.18
+          }
+        ],
+        "derived": {
+          "average_mv": -98.18
+        }
+      },
+      {
+        "id": 7,
+        "distance_m": 70.0,
+        "gps": {
+          "easting": 692863.0,
+          "northing": 729552.0,
+          "elevation": 40.0
+        },
+        "readings": [
+          {
+            "raw_mv": -110.0
+          }
+        ],
+        "derived": {
+          "average_mv": -110.0
+        }
+      },
+      {
+        "id": 8,
+        "distance_m": 80.0,
+        "gps": {
+          "easting": 692865.0,
+          "northing": 729562.0,
+          "elevation": 40.0
+        },
+        "readings": [
+          {
+            "raw_mv": -143.0
+          }
+        ],
+        "derived": {
+          "average_mv": -143.0
+        }
+      },
+      {
+        "id": 9,
+        "distance_m": 90.0,
+        "gps": {
+          "easting": 692868.0,
+          "northing": 729570.0,
+          "elevation": 40.0
+        },
+        "readings": [
+          {
+            "raw_mv": -113.0
+          }
+        ],
+        "derived": {
+          "average_mv": -113.0
+        }
+      },
+      {
+        "id": 10,
+        "distance_m": 100.0,
+        "gps": {
+          "easting": 692872.0,
+          "northing": 729579.0,
+          "elevation": 41.0
+        },
+        "readings": [
+          {
+            "raw_mv": -156.0
+          }
+        ],
+        "derived": {
+          "average_mv": -156.0
+        }
+      },
+      {
+        "id": 11,
+        "distance_m": 110.0,
+        "gps": {
+          "easting": 692876.0,
+          "northing": 729589.0,
+          "elevation": 41.0
+        },
+        "readings": [
+          {
+            "raw_mv": -131.0
+          }
+        ],
+        "derived": {
+          "average_mv": -131.0
+        }
+      },
+      {
+        "id": 12,
+        "distance_m": 120.0,
+        "gps": {
+          "easting": 692880.0,
+          "northing": 729599.0,
+          "elevation": 43.0
+        },
+        "readings": [
+          {
+            "raw_mv": -130.0
+          }
+        ],
+        "derived": {
+          "average_mv": -130.0
+        }
+      },
+      {
+        "id": 13,
+        "distance_m": 130.0,
+        "gps": {
+          "easting": 692885.0,
+          "northing": 729608.0,
+          "elevation": 44.0
+        },
+        "readings": [
+          {
+            "raw_mv": -141.0
+          }
+        ],
+        "derived": {
+          "average_mv": -141.0
+        }
+      },
+      {
+        "id": 14,
+        "distance_m": 140.0,
+        "gps": {
+          "easting": 692888.0,
+          "northing": 729617.0,
+          "elevation": 44.0
+        },
+        "readings": [
+          {
+            "raw_mv": -159.0
+          }
+        ],
+        "derived": {
+          "average_mv": -159.0
+        }
+      },
+      {
+        "id": 15,
+        "distance_m": 150.0,
+        "gps": {
+          "easting": 692891.0,
+          "northing": 729629.0,
+          "elevation": 45.0
+        },
+        "readings": [
+          {
+            "raw_mv": -144.0
+          }
+        ],
+        "derived": {
+          "average_mv": -144.0
+        }
+      },
+      {
+        "id": 16,
+        "distance_m": 160.0,
+        "gps": {
+          "easting": 692895.0,
+          "northing": 729636.0,
+          "elevation": 47.0
+        },
+        "readings": [
+          {
+            "raw_mv": -87.83
+          }
+        ],
+        "derived": {
+          "average_mv": -87.83
+        }
+      },
+      {
+        "id": 17,
+        "distance_m": 170.0,
+        "gps": {
+          "easting": 692900.0,
+          "northing": 729645.0,
+          "elevation": 47.0
+        },
+        "readings": [
+          {
+            "raw_mv": -167.0
+          }
+        ],
+        "derived": {
+          "average_mv": -167.0
+        }
+      },
+      {
+        "id": 18,
+        "distance_m": 180.0,
+        "gps": {
+          "easting": 692904.0,
+          "northing": 729654.0,
+          "elevation": 49.0
+        },
+        "readings": [
+          {
+            "raw_mv": -155.0
+          }
+        ],
+        "derived": {
+          "average_mv": -155.0
+        }
+      },
+      {
+        "id": 19,
+        "distance_m": 190.0,
+        "gps": {
+          "easting": 692909.0,
+          "northing": 729662.0,
+          "elevation": 49.0
+        },
+        "readings": [
+          {
+            "raw_mv": -226.0
+          }
+        ],
+        "derived": {
+          "average_mv": -226.0
+        }
+      },
+      {
+        "id": 20,
+        "distance_m": 200.0,
+        "gps": {
+          "easting": 692913.0,
+          "northing": 729672.0,
+          "elevation": 49.0
+        },
+        "readings": [
+          {
+            "raw_mv": -230.0
+          }
+        ],
+        "derived": {
+          "average_mv": -230.0
+        }
+      }
+    ]
+  }
+}

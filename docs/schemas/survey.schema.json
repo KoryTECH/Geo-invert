@@ -1,31 +1,31 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Geo-Invert survey data",
-  "description": "Common parsed-data format for Geo-Invert surveys, version 0.1. SP profiles are fully specified; ves, hp, ert2d, ip and ert3d are reserved (see docs/data-format.md, extension plan).",
+  "description": "Common parsed-data format for Geo-Invert surveys, version 0.2. SP profiles are fully specified; ves, hp, ert2d, ip and ert3d are reserved (see docs/data-format.md, extension plan).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format_version", "method", "survey", "instrument", "provenance", "data"],
+  "required": ["format_version", "method", "survey", "provenance", "data"],
   "properties": {
     "format_version": {
-      "const": "0.1"
+      "const": "0.2"
     },
     "method": {
       "enum": ["sp", "ves", "hp", "ert2d", "ip", "ert3d"],
-      "description": "Survey method. Only \"sp\" has a specified data layout in v0.1."
+      "description": "Survey method. Only \"sp\" has a specified data layout in v0.2."
     },
     "survey": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["title", "date", "operator", "site", "crs", "units"],
+      "required": ["title", "crs", "units"],
       "properties": {
         "title": { "type": "string", "minLength": 1 },
         "date": { "type": "string", "format": "date" },
         "operator": { "type": "string", "minLength": 1 },
         "site": { "type": "string", "minLength": 1 },
         "crs": {
-          "type": "string",
+          "type": ["string", "null"],
           "minLength": 1,
-          "description": "CRS identifier string, e.g. \"EPSG:32632\". Coordinate order/meaning is an open question."
+          "description": "CRS identifier string, e.g. \"EPSG:32632\", or null when the source does not state a CRS. Coordinate order/meaning and datum are open questions."
         },
         "units": {
           "type": "object",
@@ -62,7 +62,41 @@
           "pattern": "^[0-9a-f]{64}$",
           "description": "SHA-256 of the source file."
         },
-        "parsed_at": { "type": "string", "format": "date-time" }
+        "parsed_at": { "type": "string", "format": "date-time" },
+        "joined_sources": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Additional files merged into this record (e.g. GPS coordinates joined by station id). Optional join metadata records the key, matched/unmatched ids, and whether the join is confirmed.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "file", "sha256"],
+            "properties": {
+              "role": { "type": "string", "minLength": 1 },
+              "file": { "type": "string", "minLength": 1 },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "join_key": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Field used to match records, e.g. \"station_id\" (the sheet S/N)."
+              },
+              "matched_station_ids": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 0 },
+                "description": "Station ids from the primary file that were matched in this joined source."
+              },
+              "unmatched_source_ids": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 0 },
+                "description": "Ids present in the joined source that had no matching station in the primary file."
+              },
+              "confirmed": {
+                "type": "boolean",
+                "description": "True only when the join was explicitly confirmed (e.g. ranges and spacing agree). A join made despite differing S/N ranges must be stored with false."
+              }
+            }
+          }
+        }
       }
     },
     "data": {
@@ -95,28 +129,42 @@
     }
   ],
   "$defs": {
-    "point": {
+    "gps": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "x", "y"],
+      "required": ["easting", "northing", "elevation"],
+      "description": "GPS position in meters, joined to the station by its S/N id. Optional per station.",
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
-        "x": { "type": "number" },
-        "y": { "type": "number" },
-        "z": { "type": "number" }
+        "easting": { "type": "number" },
+        "northing": { "type": "number" },
+        "elevation": { "type": "number" }
       }
     },
     "spData": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["base_station", "polarity_convention", "stations"],
+      "required": ["polarity_convention", "stations"],
       "properties": {
-        "base_station": { "$ref": "#/$defs/point" },
         "polarity_convention": {
           "type": "string",
           "minLength": 1,
-          "description": "Explicit sign convention for the measured values; never defaulted."
+          "description": "Explicit statement of the sign convention of the recorded values. Required, never defaulted; the real workbooks conflict (Group 2 positive, others negative)."
         },
+        "initial_readings": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "values"],
+          "description": "Initial readings exactly as recorded in the field sheet. Stored only; never applied to stations or used in any calculation.",
+          "properties": {
+            "label": { "type": "string", "minLength": 1 },
+            "values": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "number" }
+            }
+          }
+        },
+        "notes": { "type": "string" },
         "stations": {
           "type": "array",
           "minItems": 1,
@@ -127,25 +175,47 @@
     "spStation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "x", "y", "line_id", "potential_mv", "quality"],
+      "required": ["id", "readings", "derived"],
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
-        "x": { "type": "number" },
-        "y": { "type": "number" },
-        "z": { "type": "number" },
-        "line_id": { "type": "string", "minLength": 1 },
-        "potential_mv": {
+        "id": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Station S/N exactly as in the sheet. Numbering starts at 0 or 1 depending on the file."
+        },
+        "distance_m": {
+          "type": "number",
+          "description": "Distance along the line in meters. Optional: three of the five real SP files do not record it."
+        },
+        "gps": { "$ref": "#/$defs/gps" },
+        "readings": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Raw readings as recorded, typically two. Never merged, averaged in place, or sign-normalised.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["raw_mv"],
+            "properties": {
+              "raw_mv": { "type": "number" },
+              "time": { "type": "string", "format": "date-time" },
+              "quality": { "enum": ["ok", "suspect", "rejected"] },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "derived": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["raw"],
+          "required": ["average_mv"],
+          "description": "Values computed by the parser. Labelled derived so they cannot be mistaken for recorded data.",
           "properties": {
-            "raw": {
+            "average_mv": {
               "type": "number",
-              "description": "Original measured value in mV; never overwritten."
+              "description": "Derived: arithmetic mean of readings[].raw_mv, recomputed by the parser. Never copied from the spreadsheet's average column."
             },
-            "corrected": {
+            "corrected_mv": {
               "type": "number",
-              "description": "Value after an explicitly described correction; stored next to raw, never replacing it."
+              "description": "Value after an explicitly described correction; stored next to the derived average, never replacing raw readings."
             },
             "correction": {
               "type": "object",
@@ -161,32 +231,15 @@
           "allOf": [
             {
               "if": { "required": ["correction"] },
-              "then": { "required": ["corrected"] }
+              "then": { "required": ["corrected_mv"] }
             },
             {
-              "if": { "required": ["corrected"] },
+              "if": { "required": ["corrected_mv"] },
               "then": { "required": ["correction"] }
             }
           ]
         },
-        "quality": {
-          "enum": ["ok", "suspect", "rejected"]
-        },
-        "note": { "type": "string" },
-        "repeat_readings": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["raw"],
-            "properties": {
-              "raw": { "type": "number" },
-              "time": { "type": "string", "format": "date-time" },
-              "note": { "type": "string" }
-            }
-          }
-        }
+        "note": { "type": "string" }
       }
     }
   }

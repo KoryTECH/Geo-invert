@@ -47,6 +47,7 @@ dist/
 Thumbs.db
 
 # Data
+/data/
 *.hdf5
 *.h5
 *.gdb
