@@ -1,0 +1,202 @@
+{
+  "format_version": "0.2",
+  "method": "sp",
+  "survey": {
+    "title": "SP profile L1 - synthetic example for data-format review (v0.2)",
+    "date": "2026-11-05",
+    "operator": "field team A",
+    "site": "Test site 1 (synthetic)",
+    "crs": "EPSG:32632",
+    "units": { "length": "m", "potential": "mV" },
+    "notes": "Synthetic example created for the format review; not real field data. 20 stations at 10 m spacing; negative anomaly centred near station 10, positive anomaly near station 18."
+  },
+  "instrument": {
+    "name": "Generic field SP receiver (example)",
+    "electrode_type": "non-polarising porous pot (Cu/CuSO4)",
+    "notes": "Example instrument description; a real parser would copy this from the field file."
+  },
+  "provenance": {
+    "source_file": "sp_profile_L1_2026-11-05.csv",
+    "parser_name": "sp-csv-parser",
+    "parser_version": "0.2.0",
+    "source_sha256": "7314719c2d9af4b38a611c93bfbe8c09b604f0ce211dd3811bbcc1fb8df88b45",
+    "parsed_at": "2026-11-05T18:00:00Z"
+  },
+  "data": {
+    "polarity_convention": "EXAMPLE ONLY, NOT CONFIRMED: positive mV means the roving electrode potential is higher than the reference electrode potential, as displayed by the instrument.",
+    "initial_readings": {
+      "label": "Synthetic initial readings (example only; not applied to stations)",
+      "values": [-101.2, -100.8]
+    },
+    "notes": "All station values are stored as recorded. The derived average is the arithmetic mean of the two readings; the corrected value adds the loop-closure drift correction.",
+    "stations": [
+      {
+        "id": 1, "distance_m": 10.0,
+        "readings": [ { "raw_mv": 1.1 }, { "raw_mv": 1.3 } ],
+        "derived": {
+          "average_mv": 1.2, "corrected_mv": 1.22,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 2, "distance_m": 20.0,
+        "readings": [ { "raw_mv": 0.7 }, { "raw_mv": 0.9 } ],
+        "derived": {
+          "average_mv": 0.8, "corrected_mv": 0.84,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 3, "distance_m": 30.0,
+        "readings": [ { "raw_mv": 2.0 }, { "raw_mv": 2.2 } ],
+        "derived": {
+          "average_mv": 2.1, "corrected_mv": 2.16,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 4, "distance_m": 40.0,
+        "readings": [ { "raw_mv": 3.4 }, { "raw_mv": 3.6 } ],
+        "derived": {
+          "average_mv": 3.5, "corrected_mv": 3.58,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 5, "distance_m": 50.0,
+        "readings": [ { "raw_mv": 2.8 }, { "raw_mv": 3.0 } ],
+        "derived": {
+          "average_mv": 2.9, "corrected_mv": 3.0,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 6, "distance_m": 60.0,
+        "readings": [ { "raw_mv": 1.0 }, { "raw_mv": 1.2 } ],
+        "derived": {
+          "average_mv": 1.1, "corrected_mv": 1.22,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 7, "distance_m": 70.0,
+        "readings": [ { "raw_mv": -2.5 }, { "raw_mv": -2.3 } ],
+        "derived": {
+          "average_mv": -2.4, "corrected_mv": -2.26,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        },
+        "note": "near drainage ditch"
+      },
+      {
+        "id": 8, "distance_m": 80.0,
+        "readings": [ { "raw_mv": -12.8 }, { "raw_mv": -12.6 } ],
+        "derived": {
+          "average_mv": -12.7, "corrected_mv": -12.54,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 9, "distance_m": 90.0,
+        "readings": [
+          { "raw_mv": -28.2, "quality": "suspect", "note": "rain shower during readings" },
+          { "raw_mv": -28.0, "quality": "suspect", "note": "rain shower during readings" }
+        ],
+        "derived": {
+          "average_mv": -28.1, "corrected_mv": -27.92,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 10, "distance_m": 100.0,
+        "readings": [ { "raw_mv": -41.7 }, { "raw_mv": -41.5 } ],
+        "derived": {
+          "average_mv": -41.6, "corrected_mv": -41.4,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        },
+        "note": "negative anomaly centre"
+      },
+      {
+        "id": 11, "distance_m": 110.0,
+        "readings": [ { "raw_mv": -36.3 }, { "raw_mv": -36.1 } ],
+        "derived": {
+          "average_mv": -36.2, "corrected_mv": -35.98,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 12, "distance_m": 120.0,
+        "readings": [ { "raw_mv": -23.0 }, { "raw_mv": -22.8 } ],
+        "derived": {
+          "average_mv": -22.9, "corrected_mv": -22.66,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 13, "distance_m": 130.0,
+        "readings": [ { "raw_mv": -9.5 }, { "raw_mv": -9.3 } ],
+        "derived": {
+          "average_mv": -9.4, "corrected_mv": -9.14,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 14, "distance_m": 140.0,
+        "readings": [ { "raw_mv": -1.9 }, { "raw_mv": -1.7 } ],
+        "derived": {
+          "average_mv": -1.8, "corrected_mv": -1.52,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 15, "distance_m": 150.0,
+        "readings": [ { "raw_mv": 3.6 }, { "raw_mv": 3.8 } ],
+        "derived": {
+          "average_mv": 3.7, "corrected_mv": 4.0,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 16, "distance_m": 160.0,
+        "readings": [
+          { "raw_mv": 6.0, "quality": "rejected", "note": "roving electrode unplugged mid-reading" },
+          { "raw_mv": 6.2, "quality": "rejected", "note": "roving electrode unplugged mid-reading" }
+        ],
+        "derived": { "average_mv": 6.1 },
+        "note": "rejected station; raw values kept, no correction applied"
+      },
+      {
+        "id": 17, "distance_m": 170.0,
+        "readings": [ { "raw_mv": 9.7 }, { "raw_mv": 9.9 } ],
+        "derived": {
+          "average_mv": 9.8, "corrected_mv": 10.14,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 18, "distance_m": 180.0,
+        "readings": [ { "raw_mv": 14.4 }, { "raw_mv": 14.6 } ],
+        "derived": {
+          "average_mv": 14.5, "corrected_mv": 14.86,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        },
+        "note": "positive anomaly centre"
+      },
+      {
+        "id": 19, "distance_m": 190.0,
+        "readings": [ { "raw_mv": 11.1 }, { "raw_mv": 11.3 } ],
+        "derived": {
+          "average_mv": 11.2, "corrected_mv": 11.58,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      },
+      {
+        "id": 20, "distance_m": 200.0,
+        "readings": [ { "raw_mv": 7.8 }, { "raw_mv": 8.0 } ],
+        "derived": {
+          "average_mv": 7.9, "corrected_mv": 8.3,
+          "correction": { "type": "loop_closure", "description": "linear drift correction from loop closure at the reference station (total drift -0.4 mV over the line, distributed linearly by station id)" }
+        }
+      }
+    ]
+  }
+}
