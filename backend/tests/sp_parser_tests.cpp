@@ -60,7 +60,7 @@ void case_header_variant()
 {
     const auto result = geo_invert::parse_sp_workbook(fixture("header_variant.xlsx"));
     const auto& doc = result.document;
-    EXPECT(doc["format_version"] == "0.2", "format_version");
+    EXPECT(doc["format_version"] == "0.2.1", "format_version");
     EXPECT(doc["method"] == "sp", "method");
     EXPECT(station_count(doc) == 3, "station count");
     EXPECT(station(doc, 5)["readings"][0]["raw_mv"] == -210.0, "first reading value");
@@ -169,6 +169,8 @@ void case_gps_complete()
     EXPECT(joined["join_key"] == "S/N", "join_key recorded");
     EXPECT(joined["matched_station_ids"].size() == 5, "5 matched ids");
     EXPECT(joined["unmatched_source_ids"].empty(), "no unmatched source ids");
+    EXPECT(joined["unmatched_station_ids"].empty(),
+           "no unmatched station ids on a complete join");
     for (long long id = 0; id <= 4; ++id) {
         EXPECT(station(result.document, id).contains("gps"), "gps present");
     }
@@ -186,6 +188,8 @@ void case_gps_missing_station()
     EXPECT(joined["matched_station_ids"].size() == 4, "4 matched");
     EXPECT(joined["unmatched_source_ids"] == nlohmann::ordered_json({9}),
            "extra GPS id 9 reported");
+    EXPECT(joined["unmatched_station_ids"] == nlohmann::ordered_json({2}),
+           "station 2 left without GPS reported");
     EXPECT(!station(result.document, 2).contains("gps"), "station 2 has no gps");
     EXPECT(station(result.document, 0).contains("gps"), "station 0 joined");
     EXPECT(warnings_contain(result.warnings, "GPS join not confirmed"),
@@ -201,6 +205,8 @@ void case_gps_range_mismatch()
     EXPECT(joined["matched_station_ids"].size() == 4, "4 matched");
     EXPECT(joined["unmatched_source_ids"].empty(),
            "every GPS id matched; the unmatched side is the SP station");
+    EXPECT(joined["unmatched_station_ids"] == nlohmann::ordered_json({4}),
+           "SP station 4 left without GPS reported");
     EXPECT(!station(result.document, 4).contains("gps"), "station 4 has no gps");
 }
 

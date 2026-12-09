@@ -791,6 +791,13 @@ SpParseResult parse_sp_workbook(const std::filesystem::path& sp_path,
                 unmatched_source.push_back(id);
             }
         }
+        // SP stations the join leaves without GPS (offsets are never guessed)
+        std::vector<long long> unmatched_station;
+        for (const long long id : station_ids) {
+            if (gps_by_id.count(id) == 0) {
+                unmatched_station.push_back(id);
+            }
+        }
         const bool confirmed = !matched.empty() &&
                                matched.size() == stations.size() &&
                                unmatched_source.empty();
@@ -880,6 +887,7 @@ SpParseResult parse_sp_workbook(const std::filesystem::path& sp_path,
         source["join_key"] = "S/N";
         source["matched_station_ids"] = matched;
         source["unmatched_source_ids"] = unmatched_source;
+        source["unmatched_station_ids"] = unmatched_station;
         source["confirmed"] = confirmed;
         joined_sources.push_back(std::move(source));
     }
@@ -894,7 +902,7 @@ SpParseResult parse_sp_workbook(const std::filesystem::path& sp_path,
 
     // ---- document ------------------------------------------------------------
     nlohmann::ordered_json document;
-    document["format_version"] = "0.2";
+    document["format_version"] = "0.2.1";
     document["method"] = "sp";
 
     nlohmann::ordered_json survey;
