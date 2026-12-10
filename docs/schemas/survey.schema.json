@@ -1,13 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Geo-Invert survey data",
-  "description": "Common parsed-data format for Geo-Invert surveys, version 0.2. SP profiles are fully specified; ves, hp, ert2d, ip and ert3d are reserved (see docs/data-format.md, extension plan).",
+  "description": "Common parsed-data format for Geo-Invert surveys, version 0.2.1. SP profiles are fully specified; ves, hp, ert2d, ip and ert3d are reserved (see docs/data-format.md, extension plan).",
   "type": "object",
   "additionalProperties": false,
   "required": ["format_version", "method", "survey", "provenance", "data"],
   "properties": {
     "format_version": {
-      "const": "0.2"
+      "enum": ["0.2", "0.2.1"],
+      "description": "0.2.1 adds unmatched_station_ids on joined sources and documents the parser warning conventions; 0.2 files remain valid."
     },
     "method": {
       "enum": ["sp", "ves", "hp", "ert2d", "ip", "ert3d"],
@@ -89,6 +90,11 @@
                 "type": "array",
                 "items": { "type": "integer", "minimum": 0 },
                 "description": "Ids present in the joined source that had no matching station in the primary file."
+              },
+              "unmatched_station_ids": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 0 },
+                "description": "Station ids from the primary file that were left without GPS by this join (exact S/N matches only; offsets are never guessed)."
               },
               "confirmed": {
                 "type": "boolean",

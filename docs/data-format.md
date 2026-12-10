@@ -1,6 +1,6 @@
 # Geo-Invert common data format — SP profile
 
-Spec version: **0.2** (mirrors `format_version` in the file)
+Spec version: **0.2.1** (mirrors `format_version` in the file)
 Status: draft for review
 Schema: `docs/schemas/survey.schema.json` (JSON Schema, draft 2020-12)
 Examples: `docs/examples/sp_example.json` (synthetic),
@@ -11,6 +11,11 @@ Version 0.2 was revised against the five real SP workbooks in
 `data/field-2026/General SP DATA/` and their GPS files in
 `data/field-2026/General GPS Coordinates/` (see §6.2 for what they contain).
 It supersedes 0.1. This task specifies data only: no parser code, no C++, no routes.
+
+Version 0.2.1 is additive and backwards compatible: it adds
+`unmatched_station_ids` on joined sources, documents the parser's warning
+conventions (§6.1, §6.6), and defines what consumers may do with coordinates
+from unconfirmed joins (§5.1). Files labelled `0.2` remain valid.
 
 ## 1. Design rules
 
@@ -38,7 +43,7 @@ It supersedes 0.1. This task specifies data only: no parser code, no C++, no rou
 
 | Field            | Type   | Required | Meaning                                                                 |
 |------------------|--------|----------|-------------------------------------------------------------------------|
-| `format_version` | string | yes      | `"0.2"` for this spec.                                                  |
+| `format_version` | string | yes      | `"0.2.1"` for this spec; `"0.2"` files remain valid.                    |
 | `method`         | string | yes      | `"sp"` now; `"ves"`, `"hp"`, `"ert2d"`, `"ip"`, `"ert3d"` reserved.     |
 | `survey`         | object | yes      | Survey metadata (§3).                                                   |
 | `instrument`     | object | no       | Instrument metadata (§4). Optional because the real sheets do not record it. |
@@ -52,16 +57,19 @@ format drift fails loudly.
 
 | Field      | Type           | Required | Meaning                                                          |
 |------------|----------------|----------|------------------------------------------------------------------|
-| `title`    | string         | yes      | Human-readable survey title.                                     |
+| `title`    | string         | yes      | Human-readable survey title. Falls back to the source file stem when the sheet records no title (§6.6). |
 | `date`     | string         | no       | Survey date, RFC 3339 `full-date`. The real sheets record no date. |
 | `operator` | string         | no       | Operator / crew. Not recorded in the real sheets.                |
-| `site`     | string         | no       | Site name. Only Group 3 records one ("Okitipupa, Ode Aye").      |
+| `site`     | string         | no       | Site name, taken from the upload form — never guessed from sheet titles (§6.6). Only Group 3 records one ("Okitipupa, Ode Aye"). |
 | `crs`      | string or null | yes      | CRS identifier (e.g. `"EPSG:32632"`), or `null` when unknown. The real GPS files do not state a CRS. |
 | `units`    | object         | yes      | `{"length": "m", "potential": "mV"}`; both constants are enforced. |
 | `notes`    | string         | no       | Free-text survey notes.                                          |
 
 Optional `date`/`operator`/`site` reflect the source data honestly instead of
 forcing invented values.
+
+`site` and `polarity_convention` describe the survey, not the cell layout, so
+they come from the **upload form**, not from heuristics (§6.6).
 
 ## 4. Instrument metadata (`instrument`, optional)
 
@@ -80,7 +88,7 @@ forcing invented values.
 | `parser_version` | string | yes      | Version of that parser.                            |
 | `source_sha256`  | string | yes      | SHA-256 of the source file, 64 lowercase hex chars. |
 | `parsed_at`      | string | no       | Parse timestamp, RFC 3339 date-time.               |
-| `joined_sources` | array  | no       | Additional files merged in, e.g. GPS coordinates: each `{role, file, sha256, join_key?, matched_station_ids?, unmatched_source_ids?, confirmed?}` (§5.1). |
+| `joined_sources` | array  | no       | Additional files merged in, e.g. GPS coordinates: each `{role, file, sha256, join_key?, matched_station_ids?, unmatched_source_ids?, unmatched_station_ids?, confirmed?}` (§5.1). |
 
 ### 5.1 Joined sources and join confirmation
 
@@ -95,24 +103,30 @@ forcing invented values.
 | `join_key`             | string    | no       | Field used to match records, e.g. `"station_id"` (sheet S/N).  |
 | `matched_station_ids`  | integer[] | no       | Station ids from the primary file that were matched.           |
 | `unmatched_source_ids` | integer[] | no       | Ids present in the joined file with no matching station.       |
+| `unmatched_station_ids` | integer[] | no       | Station ids from the primary file that were left without GPS by this join. |
 | `confirmed`            | boolean   | no       | `true` only when the join was explicitly confirmed.            |
 
 Rules:
 
-1. **Never join GPS silently when the S/N ranges of the two files differ.**
-   Groups 1, 4 and 5 differ (see §6.2). If the correspondence cannot be
-   established, the parser must not join. If it joins exact S/N matches anyway,
-   it must record `confirmed: false` and list the matched and unmatched ids.
-2. **An unconfirmed join is stored with `confirmed: false`.** `confirmed: true`
-   is a claim that the ranges and spacing were checked and agree.
+1. **Exact S/N matching is attempted first.** The parser joins exactly
+   matching S/N values and records `join_key`, `matched_station_ids`,
+   `unmatched_source_ids` and `unmatched_station_ids`.
+2. **Never join GPS silently when the S/N ranges of the two files differ.**
+   Groups 1, 4 and 5 differ (see §6.2). Any range mismatch sets
+   `confirmed: false`.
 3. **Do not guess a fix for a mismatch.** Record the evidence (as in §6.2) and
-   leave the data unresolved.
+   leave the data unresolved. Offsets suggested by the evidence (e.g. Group 5,
+   §6.2) are never applied by the parser.
+4. **GPS coordinates on an unconfirmed join are CANDIDATES only.** Consumers —
+   charts, maps, QC and reports — must not use `gps` values from a join with
+   `confirmed: false` until the user has confirmed the join. `confirmed: true`
+   is a claim that the ranges and spacing were checked and agree.
 
 ## 6. SP data block (`data`, when `method` is `"sp"`)
 
 | Field                 | Type   | Required | Meaning                                                                 |
 |-----------------------|--------|----------|-------------------------------------------------------------------------|
-| `polarity_convention` | string | yes      | Explicit statement of the sign convention. Required, no default; the real files conflict (Group 2 positive, the others negative). |
+| `polarity_convention` | string | yes      | Explicit statement of the sign convention. Supplied via the upload form; required for a schema-valid file (§6.6). The real files conflict (Group 2 positive, the others negative). |
 | `initial_readings`    | object | no       | `{label, values}` exactly as recorded; never applied (see §6.3).        |
 | `notes`               | string | no       | Free-text data notes (e.g. a verbatim sheet note).                      |
 | `stations`            | array  | yes      | Station records, at least one.                                          |
@@ -141,6 +155,17 @@ Each station record:
 - `time` on a reading is optional; the real workbooks record no timestamps.
 - `quality` on a reading is optional (`ok`, `suspect`, `rejected`); the real
   workbooks record no quality flags.
+- **Typed-average warning threshold:** if the spreadsheet's average differs
+  from the recomputed `derived.average_mv` by more than **0.01 mV**, the parser
+  emits a warning naming the station (hand-typed averages can drift; cached
+  `=AVERAGE()` values can carry float artifacts). The recomputed value always
+  wins; the spreadsheet value is never copied.
+- **Text-encoded numbers:** numeric cells stored as text (Group 4's GPS uses
+  `'0692733'`, `'42m'`, `'48'`) are converted — spurious leading zeros and one
+  trailing `m` are stripped — and each affected column emits one warning
+  summarising the conversions (e.g. `column 'Easting (Zone 31N)': 18
+  text-encoded numeric value(s) converted`). Canonical numbers (`0.5`) are
+  never warned about.
 
 ### 6.2 What the real SP files contain (basis for v0.2)
 
@@ -168,21 +193,37 @@ Other observations that shaped the schema:
   while SP starts at 0; Group 5 GPS starts at 0 while SP starts at 1; Group 1
   GPS has an extra S/N 0. Group 2's GPS has an extra range, a missing S/N, and
   after S/N 12 its labels and positions disagree. v0.2 therefore never joins
-  GPS silently across differing ranges (§5.1); the Group 2 example keeps GPS
-  only for S/N 0–12 with `confirmed: false`.
+  GPS silently across differing ranges (§5.1); the parser attaches all exact
+  S/N matches with `confirmed: false`, and the hand-curated Group 2 example
+  additionally limits GPS to the unambiguous prefix 0–12 (see below).
 
 **Group 2 GPS mismatch (recorded, not fixed).** GPS S/N 13 is missing from the
 GPS file, but the step from S/N 12 to 14 is 11.2 m — a normal spacing. Later
 steps are not normal: S/N 16→17 is ≈20.6 m and S/N 19→20 is ≈21.5 m. The
 station labels and the GPS positions disagree after S/N 12, and the field data
-do not show which is wrong. v0.2 does not guess: `docs/examples/sp_group2_real.json`
-keeps GPS only for S/N 0–12, omits it for S/N 13 and above, explains this in
-`survey.notes`, and records the join as `confirmed: false`.
+do not show which is wrong. Two behaviours follow (§5.1):
+
+- **The parser** attaches every exact S/N match — S/N 0–12 *and* 14–20 — lists
+  `unmatched_source_ids: [21–24]` and `unmatched_station_ids: [13]`, and sets
+  `confirmed: false`. Those coordinates are candidates only (§5.1).
+- **The hand-curated example** `docs/examples/sp_group2_real.json` keeps GPS
+  only for S/N 0–12 and explains why in `survey.notes`: the normal 12→14 step
+  suggests the GPS point labelled 14 is in fact station 13 — a plausible but
+  unconfirmed hypothesis, so the curated example limits GPS to the unambiguous
+  prefix and records both unmatched lists.
 
 **Group 3 GPS join is consistent.** GPS S/N 0–20 matches the SP S/N 0–20
 exactly; consecutive steps average 10.0 m (range ≈8.1–12.4 m) and the line
 totals 200.2 m, matching the recorded 10 m spacing from 0 to 200 m. That join
 is recorded as `confirmed: true`.
+
+**Group 5's GPS distance column suggests a +1 offset (evidence, not applied).**
+The GPS file carries its own `Distance (m)` column, and GPS STN n sits at SP
+S/N n+1's distance (GPS STN 0 is at 0 m, where the SP sheet's S/N 1 is at 0 m;
+the parser reports 20 such disagreements and keeps the SP distances). Together
+with the shifted S/N ranges this is consistent evidence for a +1 join — but it
+is input for the join-confirmation step only. The parser does not apply it: it
+reports the exact S/N matches with `confirmed: false`.
 
 ### 6.3 Initial readings
 
@@ -196,13 +237,18 @@ open question (§10.1).
 `gps` is optional per station and contains `easting`, `northing`, `elevation`
 (meters). It is joined by station `id` (the sheet S/N), and the join is
 described in `provenance.joined_sources` (§5.1): `join_key`,
-`matched_station_ids`, `unmatched_source_ids` and `confirmed`.
+`matched_station_ids`, `unmatched_source_ids`, `unmatched_station_ids` and
+`confirmed`.
 
-- **Differing S/N ranges are never joined silently.** Groups 1, 4 and 5 have
-  different ranges in the SP and GPS files (§6.2); a parser must either leave
-  GPS out or join only exact matches and set `confirmed: false`.
-- **Unconfirmed joins use `confirmed: false`.** Only a join whose ranges and
-  spacing were checked and found consistent may set `confirmed: true`.
+- **Exact S/N matching is attempted; differing S/N ranges are never joined
+  silently.** Groups 1, 4 and 5 have different ranges in the SP and GPS files
+  (§6.2); a parser joins only exact matches, sets `confirmed: false`, and
+  lists `unmatched_source_ids` and `unmatched_station_ids`.
+- **Unconfirmed joins use `confirmed: false`, and their coordinates are
+  candidates only.** Only a join whose ranges and spacing were checked and
+  found consistent may set `confirmed: true`. Charts, maps, QC and reports
+  must not use `gps` values from a join with `confirmed: false` until the
+  user confirms the join.
 - **Recommended QC check:** compute the distance between consecutive GPS
   points and compare it with the nominal station spacing (or, when no nominal
   spacing is known, with the median GPS step). Flag steps that deviate by more
@@ -224,6 +270,24 @@ Design note, **to be confirmed by the project owner**:
 - The system must never assume 10 m silently. If the spacing is unknown or
   unconfirmed, the chart either uses station id as the x-axis or asks the user
   first.
+
+### 6.6 Parser conventions (v0.2.1)
+
+These describe what the C++ parser (`sp_parse`) does and warns about; the
+upload form supplies what a parser cannot know:
+
+- `survey.title` falls back to the **source file stem** when the sheet records
+  no title.
+- `survey.site` and `data.polarity_convention` come from the **upload form**,
+  never from heuristics over sheet titles or cell contents.
+- An output produced without `polarity_convention` omits the field, emits a
+  warning, and is **intentionally schema-invalid**; the upload route must
+  require it before a record is accepted.
+- Typed averages differing from the recomputed value by more than 0.01 mV
+  produce a station-level warning (§6.1); the recomputed value always wins.
+- Text-encoded numeric cells (leading zeros, trailing `m`) are converted with
+  a per-column warning (§6.1).
+- `confirmed: false` joins produce candidate coordinates only (§5.1).
 
 ## 7. Validation
 
@@ -275,8 +339,9 @@ For reserved methods the schema only requires `data` to be an object.
   optional because the real files differ.
 - GPS is a **separate optional block joined by S/N**, with `survey.crs`
   nullable because no CRS is stated. Every join records its key, matched and
-  unmatched ids, and whether it is confirmed; differing ranges are never joined
-  silently (§5.1, §6.4).
+  unmatched ids on both sides, and whether it is confirmed; differing ranges
+  are never joined silently, and coordinates from unconfirmed joins are
+  candidates only (§5.1, §6.4).
 - **Initial readings** are stored verbatim with a label and never applied.
 - `polarity_convention` is required with no default, and the real sign conflict
   is documented rather than normalised away.
