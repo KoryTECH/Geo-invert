@@ -166,7 +166,7 @@ void case_gps_complete()
         fixture("sp_pairable.xlsx"), fixture("gps_complete.xlsx"));
     const auto& joined = result.document["provenance"]["joined_sources"][0];
     EXPECT(joined["confirmed"] == true, "complete join is confirmed");
-    EXPECT(joined["join_key"] == "S/N", "join_key recorded");
+    EXPECT(joined["join_key"] == "station_id", "join_key recorded");
     EXPECT(joined["matched_station_ids"].size() == 5, "5 matched ids");
     EXPECT(joined["unmatched_source_ids"].empty(), "no unmatched source ids");
     EXPECT(joined["unmatched_station_ids"].empty(),
@@ -194,6 +194,10 @@ void case_gps_missing_station()
     EXPECT(station(result.document, 0).contains("gps"), "station 0 joined");
     EXPECT(warnings_contain(result.warnings, "GPS join not confirmed"),
            "join-not-confirmed warning");
+    EXPECT(warnings_contain(result.warnings, "SP ids without GPS: 2"),
+           "reason names the SP id left without GPS");
+    EXPECT(warnings_contain(result.warnings, "GPS ids without an SP station: 9"),
+           "reason names the GPS id without a station");
 }
 
 void case_gps_range_mismatch()
@@ -207,6 +211,8 @@ void case_gps_range_mismatch()
            "every GPS id matched; the unmatched side is the SP station");
     EXPECT(joined["unmatched_station_ids"] == nlohmann::ordered_json({4}),
            "SP station 4 left without GPS reported");
+    EXPECT(warnings_contain(result.warnings, "SP ids without GPS: 4"),
+           "reason names the range-mismatch side");
     EXPECT(!station(result.document, 4).contains("gps"), "station 4 has no gps");
 }
 
@@ -249,6 +255,92 @@ void case_sha256_vectors()
            "sha256('') FIPS vector");
 }
 
+void case_gps_duplicate_sn()
+{
+    const auto result = geo_invert::parse_sp_workbook(
+        fixture("sp_pairable.xlsx"), fixture("gps_duplicate_sn.xlsx"));
+    const auto& joined = result.document["provenance"]["joined_sources"][0];
+    EXPECT(warnings_contain(result.warnings,
+                            "S/N 2 appears on rows 4 and 6; keeping the first "
+                            "occurrence (row 4)"),
+           "duplicate-GPS warning names the id and both rows");
+    EXPECT(warnings_contain(result.warnings,
+                            "duplicate S/N in the GPS sheet: 2 (rows 4 and 6)"),
+           "unconfirmed-join reason names the GPS duplicate");
+    EXPECT(joined["confirmed"] == false, "duplicate S/N forces confirmed=false");
+    EXPECT(joined["matched_station_ids"].size() == 5, "5 matched ids");
+    // the FIRST occurrence is kept (row 4), not the later one (row 6, 999/999)
+    EXPECT(station(result.document, 2)["gps"]["easting"] == 120.0,
+           "first occurrence kept");
+    EXPECT(station(result.document, 2)["gps"]["northing"] == 210.0,
+           "first occurrence kept (northing)");
+}
+
+void case_sp_duplicate_sn()
+{
+    const auto result = geo_invert::parse_sp_workbook(
+        fixture("sp_duplicate_sn.xlsx"), fixture("gps_complete.xlsx"));
+    const auto& joined = result.document["provenance"]["joined_sources"][0];
+    EXPECT(warnings_contain(result.warnings,
+                            "S/N 1 appears on rows 3 and 4; keeping the first "
+                            "occurrence (row 3)"),
+           "duplicate-SP warning names the id and both rows");
+    EXPECT(warnings_contain(result.warnings,
+                            "duplicate S/N in the SP sheet: 1 (rows 3 and 4)"),
+           "unconfirmed-join reason names the SP duplicate");
+    EXPECT(warnings_contain(result.warnings, "GPS ids without an SP station: 3, 4"),
+           "reason also names the GPS ids without a station");
+    EXPECT(joined["confirmed"] == false, "duplicate S/N forces confirmed=false");
+    EXPECT(station_count(result.document) == 3, "3 stations (duplicate dropped)");
+    EXPECT(station(result.document, 1)["readings"][0]["raw_mv"] == -2.0,
+           "first occurrence kept");
+}
+
+void case_zero_nominal_spacing()
+{
+    bool threw = false;
+    try {
+        geo_invert::SpParseOptions options;
+        options.nominal_spacing_m = 0.0;
+        (void)geo_invert::parse_sp_workbook(fixture("missing_spacing.xlsx"),
+                                            std::nullopt, options);
+    } catch (const std::exception& error) {
+        threw = true;
+        EXPECT(std::string(error.what()).find(
+                   "nominal_spacing_m must be a positive number") !=
+                   std::string::npos,
+               "error is clear about nominal_spacing_m");
+    }
+    EXPECT(threw, "nominal_spacing_m = 0 must be rejected");
+
+    threw = false;
+    try {
+        geo_invert::SpParseOptions options;
+        options.nominal_spacing_m = -5.0;
+        (void)geo_invert::parse_sp_workbook(fixture("missing_spacing.xlsx"),
+                                            std::nullopt, options);
+    } catch (const std::exception& error) {
+        threw = true;
+        EXPECT(std::string(error.what()).find("got -5") != std::string::npos,
+               "error reports the rejected value");
+    }
+    EXPECT(threw, "negative nominal_spacing_m must be rejected");
+}
+
+void case_gps_qc_zero_reference()
+{
+    const auto result = geo_invert::parse_sp_workbook(
+        fixture("sp_pairable.xlsx"), fixture("gps_coincident.xlsx"));
+    EXPECT(warnings_contain(result.warnings,
+                            "GPS QC skipped: reference spacing (median) is 0"),
+           "zero median step skips the QC check with one warning");
+    EXPECT(!warnings_contain(result.warnings, "deviates"),
+           "no division-by-zero and no deviation warnings");
+    // coincident coordinates do not change the join itself
+    const auto& joined = result.document["provenance"]["joined_sources"][0];
+    EXPECT(joined["confirmed"] == true, "join still confirmed (ranges match)");
+}
+
 struct TestCase {
     const char* name;
     void (*run)();
@@ -268,6 +360,10 @@ const TestCase kCases[] = {
     {"gps_range_mismatch", case_gps_range_mismatch},
     {"gps_text_coords", case_gps_text_coords},
     {"gps_distance_col", case_gps_distance_col},
+    {"gps_duplicate_sn", case_gps_duplicate_sn},
+    {"sp_duplicate_sn", case_sp_duplicate_sn},
+    {"zero_nominal_spacing", case_zero_nominal_spacing},
+    {"gps_qc_zero_reference", case_gps_qc_zero_reference},
     {"sha256_vectors", case_sha256_vectors},
 };
 

@@ -155,6 +155,35 @@ def gps_complete(wb):
                    (3, 130, 215, 13), (4, 140, 220, 14)])
 
 
+def gps_duplicate_sn(wb):
+    """S/N 2 appears twice (rows 4 and 6): keep the first, never confirm."""
+    ws = wb.active
+    ws.title = "Sheet1"
+    ws.append(["S/N", "Easting", "Northing", "Elevation"])
+    _gps_rows(ws, [(0, 100, 200, 10), (1, 110, 205, 11), (2, 120, 210, 12),
+                   (3, 130, 215, 13), (2, 999, 999, 99), (4, 140, 220, 14)])
+
+
+def sp_duplicate_sn(wb):
+    """SP S/N 1 appears twice (rows 3 and 4): keep the first, never confirm."""
+    ws = wb.active
+    ws.title = "Sheet1"
+    ws.append(["S/N", "First reading (mV)", "Second reading (mV)", "Average (mV)"])
+    ws.append([0, -1.0, -1.4, -1.2])
+    ws.append([1, -2.0, -2.4, -2.2])
+    ws.append([1, -99.0, -99.4, -99.2])  # duplicate: must be dropped
+    ws.append([2, -3.0, -3.4, -3.2])
+
+
+def gps_coincident(wb):
+    """All GPS points at the same spot: median step 0 -> QC skipped, not a div-by-zero."""
+    ws = wb.active
+    ws.title = "Sheet1"
+    ws.append(["S/N", "Easting", "Northing", "Elevation"])
+    _gps_rows(ws, [(0, 100, 200, 10), (1, 100, 200, 10), (2, 100, 200, 10),
+                   (3, 100, 200, 10), (4, 100, 200, 10)])
+
+
 def gps_missing_station(wb):
     """GPS missing S/N 2 and carrying an extra S/N 9: confirmed=false."""
     ws = wb.active
@@ -209,6 +238,9 @@ def main():
     write("no_header.xlsx", no_header)
     write("sp_pairable.xlsx", sp_pairable)
     write("gps_complete.xlsx", gps_complete)
+    write("gps_duplicate_sn.xlsx", gps_duplicate_sn)
+    write("sp_duplicate_sn.xlsx", sp_duplicate_sn)
+    write("gps_coincident.xlsx", gps_coincident)
     write("gps_missing_station.xlsx", gps_missing_station)
     write("gps_range_mismatch.xlsx", gps_range_mismatch)
     write("gps_text_coords.xlsx", gps_text_coords)

@@ -51,6 +51,10 @@ foreach(case IN ITEMS
         gps_range_mismatch
         gps_text_coords
         gps_distance_col
+        gps_duplicate_sn
+        sp_duplicate_sn
+        zero_nominal_spacing
+        gps_qc_zero_reference
         sha256_vectors)
     add_test(NAME sp_parser_${case} COMMAND sp_parser_tests ${case})
 endforeach()

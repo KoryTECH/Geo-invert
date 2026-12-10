@@ -468,16 +468,33 @@ std::optional<std::string> extract_trailing_notes(xlnt::worksheet& sheet,
 
 struct TableRow {
     long long id = 0;
+    std::uint32_t row = 0;  // 1-based sheet row this record was read from
     std::map<std::string, CellValue> by_role;  // role -> raw cell value
 };
+
+/// "4 and 6" / "4, 6 and 9" — for duplicate-S/N warnings.
+std::string format_row_list(const std::vector<std::uint32_t>& rows)
+{
+    std::ostringstream stream;
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+        if (i > 0) {
+            stream << (i + 1 == rows.size() ? " and " : ", ");
+        }
+        stream << rows[i];
+    }
+    return stream.str();
+}
 
 std::vector<TableRow> extract_rows(xlnt::worksheet& sheet, const SheetMapping& mapping,
                                    const std::set<std::string>& wanted_roles,
                                    const std::string& file_label,
                                    std::uint32_t& last_used_row,
-                                   std::vector<std::string>& warnings)
+                                   std::vector<std::string>& warnings,
+                                   std::map<long long, std::vector<std::uint32_t>>*
+                                       duplicate_rows = nullptr)
 {
     std::vector<TableRow> rows;
+    std::map<long long, std::vector<std::uint32_t>> sn_rows;
     const std::uint32_t max_row =
         std::min<std::uint32_t>(sheet.highest_row(), mapping.header_row + 100000);
     std::map<std::string, std::pair<std::size_t, std::string>> conversions;  // col raw -> (count, example)
@@ -562,8 +579,24 @@ std::vector<TableRow> extract_rows(xlnt::worksheet& sheet, const SheetMapping& m
                                " is not an integer; rounding");
         }
         table_row.id = std::llround(sn_value);
+        table_row.row = row;
+        sn_rows[table_row.id].push_back(row);
         rows.push_back(std::move(table_row));
         last_used_row = row;
+    }
+
+    // Duplicate S/N: report once per id (with every row it appears on); the
+    // caller keeps the first occurrence and must not confirm such a join.
+    for (const auto& [id, sheet_rows] : sn_rows) {
+        if (sheet_rows.size() > 1) {
+            warnings.push_back(file_label + ": S/N " + std::to_string(id) +
+                               " appears on rows " + format_row_list(sheet_rows) +
+                               "; keeping the first occurrence (row " +
+                               std::to_string(sheet_rows.front()) + ")");
+            if (duplicate_rows) {
+                duplicate_rows->emplace(id, sheet_rows);
+            }
+        }
     }
 
     for (const auto& [raw_header, record] : conversions) {
@@ -614,6 +647,11 @@ SpParseResult parse_sp_workbook(const std::filesystem::path& sp_path,
     if (!std::filesystem::exists(sp_path)) {
         throw std::runtime_error("SP workbook not found: " + sp_path.string());
     }
+    if (options.nominal_spacing_m && !(options.nominal_spacing_m > 0)) {
+        throw std::runtime_error(
+            "nominal_spacing_m must be a positive number (got " +
+            format_number(*options.nominal_spacing_m) + ")");
+    }
 
     // ---- SP workbook -------------------------------------------------------
     xlnt::workbook sp_book;
@@ -640,19 +678,18 @@ SpParseResult parse_sp_workbook(const std::filesystem::path& sp_path,
     }
 
     std::uint32_t last_used_row = sp_mapping.header_row;
+    std::map<long long, std::vector<std::uint32_t>> sp_duplicate_rows;
     const std::vector<TableRow> sp_rows = extract_rows(
         sp_sheet, sp_mapping,
         {"sn", "first", "second", "reading", "average", "distance"},
-        sp_path.filename().string(), last_used_row, warnings);
+        sp_path.filename().string(), last_used_row, warnings, &sp_duplicate_rows);
 
     // ---- stations ----------------------------------------------------------
     nlohmann::ordered_json stations = nlohmann::ordered_json::array();
-    std::set<long long> seen_ids;  // duplicate detection on raw rows
+    std::set<long long> seen_ids;  // duplicates already warned in extract_rows
     for (const TableRow& row : sp_rows) {
         if (seen_ids.count(row.id) > 0) {
-            warnings.push_back("duplicate S/N " + std::to_string(row.id) +
-                               "; keeping the first occurrence");
-            continue;
+            continue;  // keep the first occurrence
         }
         seen_ids.insert(row.id);
 
@@ -757,10 +794,11 @@ SpParseResult parse_sp_workbook(const std::filesystem::path& sp_path,
                                " (not stored)");
         }
 
+        std::map<long long, std::vector<std::uint32_t>> gps_duplicate_rows;
         std::uint32_t gps_last_row = gps_mapping.header_row;
         const std::vector<TableRow> gps_rows = extract_rows(
             gps_sheet, gps_mapping, {"sn", "easting", "northing", "elevation", "distance"},
-            gps_path->filename().string(), gps_last_row, warnings);
+            gps_path->filename().string(), gps_last_row, warnings, &gps_duplicate_rows);
         if (gps_rows.empty()) {
             throw std::runtime_error("no GPS rows parsed from " + gps_path->string());
         }
@@ -775,6 +813,9 @@ SpParseResult parse_sp_workbook(const std::filesystem::path& sp_path,
                 warnings.push_back("GPS row with S/N " + std::to_string(row.id) +
                                    " has no coordinates; row skipped");
                 continue;
+            }
+            if (gps_by_id.count(row.id) > 0) {
+                continue;  // duplicate already warned; keep the FIRST row
             }
             gps_by_id[row.id] = {easting, northing, elevation,
                                  numeric_of(row, "distance")};
@@ -798,17 +839,52 @@ SpParseResult parse_sp_workbook(const std::filesystem::path& sp_path,
                 unmatched_station.push_back(id);
             }
         }
+        const bool sp_duplicates = !sp_duplicate_rows.empty();
+        const bool gps_duplicates = !gps_duplicate_rows.empty();
         const bool confirmed = !matched.empty() &&
                                matched.size() == stations.size() &&
-                               unmatched_source.empty();
+                               unmatched_source.empty() &&
+                               !sp_duplicates && !gps_duplicates;
         if (!confirmed) {
+            // State the actual reason(s), not a generic "ranges differ".
+            std::vector<std::string> reasons;
+            if (sp_duplicates) {
+                for (const auto& [id, sheet_rows] : sp_duplicate_rows) {
+                    reasons.push_back("duplicate S/N in the SP sheet: " +
+                                      std::to_string(id) + " (rows " +
+                                      format_row_list(sheet_rows) + ")");
+                }
+            }
+            if (gps_duplicates) {
+                for (const auto& [id, sheet_rows] : gps_duplicate_rows) {
+                    reasons.push_back("duplicate S/N in the GPS sheet: " +
+                                      std::to_string(id) + " (rows " +
+                                      format_row_list(sheet_rows) + ")");
+                }
+            }
+            if (!unmatched_station.empty()) {
+                reasons.push_back("SP ids without GPS: " + format_ids(unmatched_station));
+            }
+            if (!unmatched_source.empty()) {
+                reasons.push_back("GPS ids without an SP station: " +
+                                  format_ids(unmatched_source));
+            }
+            if (reasons.empty()) {
+                reasons.push_back("no S/N values matched between the SP and GPS sheets");
+            }
             std::ostringstream detail;
-            detail << "GPS join not confirmed: S/N ranges differ (SP stations: "
+            detail << "GPS join not confirmed: ";
+            for (std::size_t i = 0; i < reasons.size(); ++i) {
+                if (i > 0) {
+                    detail << "; ";
+                }
+                detail << reasons[i];
+            }
+            detail << " (SP stations: "
                    << format_ids({station_ids.begin(), station_ids.end()})
                    << "; GPS stations: " << format_ids({gps_ids.begin(), gps_ids.end()})
-                   << "); matched " << matched.size() << ", unmatched source ids: "
-                   << format_ids(unmatched_source)
-                   << "; GPS left unset where no exact S/N match exists";
+                   << "; matched " << matched.size() << " of " << station_ids.size()
+                   << ")";
             warnings.push_back(detail.str());
         }
 
@@ -867,15 +943,23 @@ SpParseResult parse_sp_workbook(const std::filesystem::path& sp_path,
                                          : median_of(steps);
             const std::string reference_label =
                 options.nominal_spacing_m ? "nominal" : "median";
-            for (std::size_t i = 0; i < steps.size(); ++i) {
-                const double deviation = std::fabs(steps[i] - reference) / reference;
-                if (deviation > 0.5) {
-                    warnings.push_back(
-                        "GPS QC: step " + std::to_string(step_ids[i].first) + "->" +
-                        std::to_string(step_ids[i].second) + " = " +
-                        format_number(steps[i]) + " m deviates " +
-                        format_number(deviation * 100.0) + "% from " +
-                        reference_label + " " + format_number(reference) + " m");
+            if (reference <= 0) {
+                warnings.push_back(
+                    "GPS QC skipped: reference spacing (" + reference_label +
+                    ") is " + format_number(reference) +
+                    " m; nothing to compare the steps against");
+            } else {
+                for (std::size_t i = 0; i < steps.size(); ++i) {
+                    const double deviation =
+                        std::fabs(steps[i] - reference) / reference;
+                    if (deviation > 0.5) {
+                        warnings.push_back(
+                            "GPS QC: step " + std::to_string(step_ids[i].first) +
+                            "->" + std::to_string(step_ids[i].second) + " = " +
+                            format_number(steps[i]) + " m deviates " +
+                            format_number(deviation * 100.0) + "% from " +
+                            reference_label + " " + format_number(reference) + " m");
+                    }
                 }
             }
         }
@@ -884,7 +968,7 @@ SpParseResult parse_sp_workbook(const std::filesystem::path& sp_path,
         source["role"] = "gps";
         source["file"] = gps_path->filename().string();
         source["sha256"] = sha256_hex(read_file(*gps_path));
-        source["join_key"] = "S/N";
+        source["join_key"] = "station_id";
         source["matched_station_ids"] = matched;
         source["unmatched_source_ids"] = unmatched_source;
         source["unmatched_station_ids"] = unmatched_station;
