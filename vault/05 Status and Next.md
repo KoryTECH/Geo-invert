@@ -23,3 +23,4 @@
 1. [[06 Stage 2 SP Data Format Brief]] - common data format (spec, schema, example) before any parser code.
 2. SP pipeline: upload -> parse -> QC -> plot -> report.
 3. Add auth and upload routes as the SP pipeline needs them.
+4. Upload/auth design + owner decisions: docs/stage2-upload-auth.md.
